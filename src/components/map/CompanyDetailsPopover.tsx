@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
+import type { RefObject } from "react";
 import type { Award, Company } from "@/types";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { CompanyLogo } from "@/components/companies/CompanyLogo";
@@ -12,18 +13,22 @@ type Props = {
   position: { x: number; y: number } | null;
   onPointerEnter: () => void;
   onPointerLeave: () => void;
+  isTouch?: boolean;
+  popupRef?: RefObject<HTMLDivElement>;
 };
 
-export const CompanyDetailsPopover = ({ company, award2026, position, onPointerEnter, onPointerLeave }: Props) => (
+export const CompanyDetailsPopover = ({ company, award2026, position, onPointerEnter, onPointerLeave, isTouch = false, popupRef }: Props) => (
   <AnimatePresence>
-    {company && position ? (
+    {company && (isTouch || position) ? (
       <motion.div
         initial={{ opacity: 0, y: 14, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.98 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
-        className="absolute z-30 w-[min(92vw,440px)]"
-        style={{ left: position.x, top: position.y }}
+        ref={popupRef}
+        className={isTouch ? "fixed z-[9999] w-[320px] max-w-[calc(100vw-32px)] rounded-2xl" : "absolute z-30 w-[min(92vw,440px)]"}
+        style={{ left: position!.x, top: position!.y }}
+        onPointerDown={(event) => event.stopPropagation()}
         onMouseEnter={onPointerEnter}
         onMouseLeave={onPointerLeave}
         onClick={(event) => event.stopPropagation()}

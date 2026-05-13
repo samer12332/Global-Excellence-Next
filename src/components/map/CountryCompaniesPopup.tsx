@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import type { MouseEvent } from "react";
+import type { RefObject } from "react";
 import type { Company, Country } from "@/types";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { CompanyLogo } from "@/components/companies/CompanyLogo";
@@ -16,6 +17,7 @@ type Props = {
   onPointerEnter: () => void;
   onPointerLeave: () => void;
   isTouch: boolean;
+  popupRef?: RefObject<HTMLDivElement>;
 };
 
 export const CountryCompaniesPopup = ({
@@ -27,19 +29,22 @@ export const CountryCompaniesPopup = ({
   onLogoTap,
   onPointerEnter,
   onPointerLeave,
-  isTouch
+  isTouch,
+  popupRef
 }: Props) => (
   <AnimatePresence>
-    {country && position ? (
+    {country && (isTouch || position) ? (
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
-        className="absolute z-20 w-[min(88vw,320px)]"
-        style={{ left: position.x, top: position.y }}
+        ref={popupRef}
+        className={isTouch ? "fixed z-[9999] w-[320px] max-w-[calc(100vw-32px)] rounded-2xl" : "absolute z-20 w-[min(88vw,320px)]"}
+        style={{ left: position!.x, top: position!.y }}
         onMouseEnter={onPointerEnter}
         onMouseLeave={onPointerLeave}
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
       >
         <GlassPanel className="p-4">
