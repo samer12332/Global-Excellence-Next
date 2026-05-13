@@ -1,4 +1,4 @@
-﻿export type Country = {
+export type Country = {
   id: string;
   name: string;
   slug: string;
@@ -13,6 +13,7 @@ export type Company = {
   name: string;
   slug: string;
   logo: string;
+  images: string[];
   description: string;
   about: string;
   wins: number;

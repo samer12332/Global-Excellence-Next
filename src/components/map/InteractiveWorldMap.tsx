@@ -1,77 +1,192 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ComposableMap, Geographies, Geography } from "react-simple-maps";
-import { countries } from "@/data/countries";
-import { companies } from "@/data/companies";
-import { MapTooltip } from "./MapTooltip";
+import type { Company, Country } from "@/types";
+import {
+  get2026AwardByCompany,
+  get2026WinningCompaniesByCountry,
+  getCountryByName,
+  getCountriesWith2026Winners
+} from "@/lib/data-utils";
+import { CountryCompaniesPopup } from "./CountryCompaniesPopup";
+import { CompanyDetailsPopover } from "./CompanyDetailsPopover";
 
 const geoUrl = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
-type HoverData = { x: number; y: number; country: string } | null;
+type Point = { x: number; y: number };
 
 export const InteractiveWorldMap = () => {
-  const router = useRouter();
-  const [hovered, setHovered] = useState<HoverData>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
-  const countryByName = useMemo(() => {
-    const map = new Map<string, (typeof countries)[number]>();
-    countries.forEach((country) => map.set(country.name.toLowerCase(), country));
-    return map;
+  const [isTouch, setIsTouch] = useState(false);
+  const [activeCountry, setActiveCountry] = useState<Country | null>(null);
+  const [countryAnchor, setCountryAnchor] = useState<Point | null>(null);
+  const [activeCompany, setActiveCompany] = useState<Company | null>(null);
+  const [companyAnchor, setCompanyAnchor] = useState<Point | null>(null);
+
+  const winnerCountries = useMemo(() => getCountriesWith2026Winners(), []);
+  const winnerCountrySlugs = useMemo(() => new Set(winnerCountries.map((c) => c.slug)), [winnerCountries]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: none), (pointer: coarse)");
+    const sync = () => setIsTouch(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-surface/60 p-3 sm:p-4">
-      <ComposableMap projectionConfig={{ scale: 145 }} style={{ width: "100%", height: "100%" }}>
-        <Geographies geography={geoUrl}>
-          {({ geographies }) =>
-            geographies.map((geo) => {
-              const geoName = String(geo.properties.name ?? "");
-              const match = countryByName.get(geoName.toLowerCase());
-              const active = Boolean(match);
+  useEffect(() => {
+    if (!isTouch) return;
 
-              return (
-                <Geography
-                  key={geo.rsmKey}
-                  geography={geo}
-                  onMouseEnter={(event) => {
-                    if (!match) return;
-                    setHovered({ x: event.clientX, y: event.clientY, country: match.slug });
-                  }}
-                  onMouseMove={(event) => {
-                    if (!match) return;
-                    setHovered({ x: event.clientX, y: event.clientY, country: match.slug });
-                  }}
-                  onMouseLeave={() => setHovered(null)}
-                  onClick={() => match && router.push(`/country/${match.slug}`)}
-                  style={{
-                    default: {
-                      fill: active ? "#F5C542" : "#1E293B",
-                      opacity: active ? 0.85 : 0.6,
-                      stroke: "#0B1020",
-                      strokeWidth: 0.5,
-                      outline: "none"
-                    },
-                    hover: {
-                      fill: active ? "#F59E0B" : "#334155",
-                      filter: active ? "drop-shadow(0 0 8px rgba(245,197,66,.7))" : "none",
-                      outline: "none"
-                    },
-                    pressed: { fill: "#F59E0B", outline: "none" }
-                  }}
-                />
-              );
-            })
-          }
-        </Geographies>
-      </ComposableMap>
-      {hovered && (() => {
-        const country = countries.find((c) => c.slug === hovered.country);
-        if (!country) return null;
-        const localCompanies = companies.filter((company) => company.countrySlug === country.slug);
-        return <MapTooltip x={hovered.x} y={hovered.y} name={country.name} companyCount={localCompanies.length} companies={localCompanies} />;
-      })()}
+    const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (containerRef.current?.contains(target)) return;
+      setActiveCountry(null);
+      setActiveCompany(null);
+    };
+
+    document.addEventListener("pointerdown", closeOnOutside);
+    return () => document.removeEventListener("pointerdown", closeOnOutside);
+  }, [isTouch]);
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const scheduleClose = () => {
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      setActiveCountry(null);
+      setActiveCompany(null);
+    }, 200);
+  };
+
+  const clampPoint = (x: number, y: number) => {
+    const container = containerRef.current;
+    if (!container) return { x, y };
+    const rect = container.getBoundingClientRect();
+    return {
+      x: Math.max(12, Math.min(x, rect.width - 332)),
+      y: Math.max(12, Math.min(y, rect.height - 230))
+    };
+  };
+
+  const getRelativePoint = (event: MouseEvent<SVGPathElement>) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    return clampPoint(event.clientX - rect.left + 12, event.clientY - rect.top - 8);
+  };
+
+  const openCountry = (country: Country, point: Point) => {
+    setActiveCountry(country);
+    setCountryAnchor(point);
+    setActiveCompany(null);
+  };
+
+  const winnerCompanies = activeCountry ? get2026WinningCompaniesByCountry(activeCountry.slug) : [];
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative mx-auto w-full max-w-6xl"
+      onMouseLeave={() => !isTouch && scheduleClose()}
+      onMouseEnter={() => !isTouch && clearCloseTimer()}
+    >
+      <div className="overflow-hidden rounded-3xl border border-[rgba(15,23,42,0.08)] bg-white/80 p-3 shadow-[0_40px_120px_rgba(148,163,184,0.22)] sm:p-6">
+        <ComposableMap projectionConfig={{ scale: 150 }} style={{ width: "100%", height: "100%" }}>
+          <Geographies geography={geoUrl}>
+            {({ geographies }) =>
+              geographies.map((geo) => {
+                const name = String(geo.properties.name ?? "");
+                const country = getCountryByName(name);
+                const has2026Winners = country ? winnerCountrySlugs.has(country.slug) : false;
+
+                return (
+                  <Geography
+                    key={geo.rsmKey}
+                    geography={geo}
+                    onMouseEnter={(event) => {
+                      if (isTouch || !country || !has2026Winners) return;
+                      const point = getRelativePoint(event);
+                      if (!point) return;
+                      clearCloseTimer();
+                      openCountry(country, point);
+                    }}
+                    onMouseMove={(event) => {
+                      if (isTouch || !country || !has2026Winners) return;
+                      const point = getRelativePoint(event);
+                      if (!point) return;
+                      setCountryAnchor(point);
+                    }}
+                    onMouseLeave={() => !isTouch && scheduleClose()}
+                    onClick={(event) => {
+                      if (!country || !has2026Winners) return;
+                      const point = getRelativePoint(event);
+                      if (!point) return;
+                      clearCloseTimer();
+                      openCountry(country, point);
+                    }}
+                    style={{
+                      default: {
+                        fill: has2026Winners ? "#F5C542" : "#CBD5E1",
+                        stroke: "#94A3B8",
+                        strokeWidth: 0.7,
+                        outline: "none"
+                      },
+                      hover: {
+                        fill: has2026Winners ? "#D4AF37" : "#B6C2D0",
+                        filter: has2026Winners ? "drop-shadow(0 0 10px rgba(212,175,55,.65))" : "none",
+                        outline: "none"
+                      },
+                      pressed: {
+                        fill: has2026Winners ? "#D4AF37" : "#B6C2D0",
+                        outline: "none"
+                      }
+                    }}
+                  />
+                );
+              })
+            }
+          </Geographies>
+        </ComposableMap>
+      </div>
+
+      <CountryCompaniesPopup
+        country={activeCountry}
+        companies={winnerCompanies}
+        position={countryAnchor}
+        activeCompanySlug={activeCompany?.slug ?? null}
+        isTouch={isTouch}
+        onPointerEnter={clearCloseTimer}
+        onPointerLeave={() => !isTouch && scheduleClose()}
+        onLogoEnter={(company, event) => {
+          const rect = containerRef.current?.getBoundingClientRect();
+          if (!rect) return;
+          setActiveCompany(company);
+          const point = clampPoint(event.clientX - rect.left + 20, event.clientY - rect.top - 12);
+          setCompanyAnchor(point);
+        }}
+        onLogoTap={(company, event) => {
+          const rect = containerRef.current?.getBoundingClientRect();
+          if (!rect) return;
+          setActiveCompany(company);
+          const point = clampPoint(event.clientX - rect.left + 16, event.clientY - rect.top - 14);
+          setCompanyAnchor(point);
+        }}
+      />
+
+      <CompanyDetailsPopover
+        company={activeCompany}
+        award2026={activeCompany ? get2026AwardByCompany(activeCompany.slug) : null}
+        position={companyAnchor}
+        onPointerEnter={clearCloseTimer}
+        onPointerLeave={() => !isTouch && scheduleClose()}
+      />
     </div>
   );
 };
