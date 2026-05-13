@@ -1,0 +1,50 @@
+﻿import type { Award } from "@/types";
+
+const entry = (id: number, companySlug: string, title: string, category: string, year: number, description: string): Award => ({
+  id: `aw-${id}`,
+  companySlug,
+  title,
+  category,
+  year,
+  description
+});
+
+export const awards: Award[] = [
+  entry(1, "nile-quantum", "Global Innovation Laureate", "AI Finance", 2025, "Recognized for secure autonomous decisioning in digital banking."),
+  entry(2, "nile-quantum", "Excellence in Platform Security", "Cyber Resilience", 2024, "Delivered zero-trust architecture across banking stack."),
+  entry(3, "nile-quantum", "Regional Transformation Award", "Fintech", 2023, "Accelerated cross-border payments with AI optimization."),
+  entry(4, "cairo-grid", "Sustainable Infrastructure Medal", "Energy", 2024, "Decreased urban grid volatility through predictive orchestration."),
+  entry(5, "cairo-grid", "Future Utilities Distinction", "Smart Grid", 2022, "Launched adaptive balancing for megacity utilities."),
+  entry(6, "pharaoh-biolabs", "Emerging Diagnostics Prize", "Biotech", 2023, "Improved early detection accuracy with AI biomarkers."),
+  entry(7, "apex-dynamics", "Automation Vanguard", "Robotics", 2025, "Scaled precision robotics across global logistics hubs."),
+  entry(8, "apex-dynamics", "Operational Excellence Ribbon", "Enterprise Ops", 2023, "Reduced fulfillment error rates with autonomous workflows."),
+  entry(9, "blue-orbit", "Space Data Pioneer", "Aerospace", 2024, "Enabled real-time telemetry intelligence for satellite fleets."),
+  entry(10, "blue-orbit", "Global Analytics Award", "Cloud", 2022, "Built mission analytics with low-latency cloud pipelines."),
+  entry(11, "verdant-labs", "Green Impact Honor", "Climate Tech", 2022, "Helped enterprises cut emissions using predictive modeling."),
+  entry(12, "rhein-systems", "Industry 4.0 Crown", "Manufacturing", 2025, "Set new standards in intelligent factory orchestration."),
+  entry(13, "rhein-systems", "Precision Engineering Star", "Industrial Tech", 2023, "Achieved sub-millisecond control in production lines."),
+  entry(14, "helix-europa", "Medical Imaging Leader", "HealthTech", 2024, "Advanced diagnostic confidence in radiology departments."),
+  entry(15, "albion-secure", "Defense-Grade Security Gold", "Cybersecurity", 2025, "Protected critical infrastructure through adaptive defense."),
+  entry(16, "albion-secure", "Trust Architecture Award", "Enterprise Security", 2023, "Unified identity and threat management globally."),
+  entry(17, "thames-quantum", "Optimization Excellence", "Deep Tech", 2024, "Delivered practical quantum-inspired optimization."),
+  entry(18, "thames-quantum", "Complex Systems Honor", "AI Research", 2022, "Reduced large-scale optimization costs for logistics."),
+  entry(19, "northlight-studio", "Immersive Experience Prize", "Media Tech", 2023, "Created high-fidelity real-time brand campaigns."),
+  entry(20, "riyadh-nexus", "Smart City Visionary", "Urban Tech", 2025, "Transformed city planning with digital twin systems."),
+  entry(21, "riyadh-nexus", "Connected Infrastructure Award", "Infrastructure", 2024, "Integrated multimodal transportation intelligence."),
+  entry(22, "desert-compute", "Sovereign Cloud Achievement", "Cloud", 2024, "Built efficient national-scale AI compute services."),
+  entry(23, "emirates-vision", "Public Service Digital Leader", "GovTech", 2025, "Reimagined citizen services with human-centered design."),
+  entry(24, "emirates-vision", "Transformation at Scale", "Digital Government", 2023, "Unified public workflows across multiple departments."),
+  entry(25, "gulf-ledger", "Trust Innovation Award", "Blockchain", 2023, "Enabled auditable enterprise workflows with DLT."),
+  entry(26, "sakura-robotics", "Global Robotics Grand Prize", "Robotics", 2025, "Set benchmark for safe service automation."),
+  entry(27, "sakura-robotics", "Human-Centered Design Medal", "Assistive Tech", 2024, "Engineered empathetic robotic interactions."),
+  entry(28, "sakura-robotics", "Operational Reliability Award", "Automation", 2022, "Maintained high-availability autonomous fleets."),
+  entry(29, "tokyo-photon", "Photonics Innovation Trophy", "Semiconductors", 2024, "Pioneered low-energy optical compute interfaces."),
+  entry(30, "tokyo-photon", "Advanced Materials Honor", "Hardware", 2023, "Introduced efficient optoelectronic architectures."),
+  entry(31, "zenith-mobility", "Urban Mobility Impact", "Mobility", 2022, "Improved congestion outcomes with autonomous transit."),
+  entry(32, "lumiere-ai", "Creative Intelligence Award", "Creative AI", 2025, "Boosted multilingual campaign production quality."),
+  entry(33, "lumiere-ai", "Brand Transformation Medal", "Marketing Tech", 2024, "Enabled fast, compliant creative iteration at scale."),
+  entry(34, "gaia-marine", "Blue Planet Stewardship", "Sustainability", 2024, "Improved marine restoration visibility with IoT sensing."),
+  entry(35, "gaia-marine", "Eco Systems Distinction", "Climate Action", 2023, "Advanced biodiversity monitoring capabilities globally."),
+  entry(36, "apex-dynamics", "Enterprise Motion Award", "AI Operations", 2021, "Expanded autonomous logistics coverage internationally."),
+  entry(37, "northlight-studio", "Digital Craft Recognition", "Creative Tech", 2021, "Delivered award-level interactive storytelling.")
+];
